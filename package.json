@@ -1,0 +1,40 @@
+{
+  "name": "gh-radar",
+  "version": "1.0.0",
+  "description": "Fast GitHub notifications triage, cross-repo issue/PR radar, and top-voted workaround miner for your terminal.",
+  "type": "module",
+  "bin": {
+    "gh-radar": "./dist/cli.js"
+  },
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "gh-radar",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "test": "npm run build && node --test dist/test/*.test.js",
+    "bench": "npm run build && node dist/test/bench.js",
+    "lint": "tsc --noEmit"
+  },
+  "keywords": [
+    "github",
+    "gh-extension",
+    "cli",
+    "notifications",
+    "triage",
+    "issues",
+    "developer-tools"
+  ],
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}
