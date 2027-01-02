@@ -290,3 +290,37 @@ test("Integration: GitHubClient uses ETag 304 cache and parallel pagination", as
     rmSync(tmp, { recursive: true, force: true });
   }
 });
+
+
+test("Cache responses are isolated between credentials and anonymous use", async () => {
+  const tmp = mkdtempSync(join(tmpdir(), "gh-radar-test-"));
+  try {
+    const cache = new DiskCache(tmp);
+    const clients = ["fixture-account-a", "fixture-account-b", null].map(token => new GitHubClient({ token, cache, fetchImpl: async (_input, init) => {
+      const headers = new Headers(init?.headers);
+      // Some endpoints reuse strong ETags across identities.
+      if (headers.has("If-None-Match")) return new Response(null, { status: 304 });
+      return new Response(JSON.stringify({ identity: token }), { headers: { etag: '\"same-etag\"' } });
+    } }));
+    for (const [i, token] of ["fixture-account-a", "fixture-account-b", null].entries()) {
+      const first = await clients[i]!.request<{ identity: string | null }>("GET", "/notifications");
+      assert.equal(first.data.identity, token);
+      assert.equal(first.fromCache, false);
+      const second = await clients[i]!.request<{ identity: string | null }>("GET", "/notifications");
+      assert.equal(second.data.identity, token);
+      assert.equal(second.fromCache, true);
+    }
+  } finally { rmSync(tmp, { recursive: true, force: true }); }
+});
+
+test("An authenticated client rejects arbitrary absolute URL origins before fetch", async () => {
+  let calls = 0;
+  const client = new GitHubClient({ token: "fixture-token", cache: new DiskCache(undefined, false), fetchImpl: async () => {
+    calls++; return new Response("{}");
+  } });
+  await assert.rejects(client.request("GET", "https://example.invalid/"), /configured origin/);
+  await assert.rejects(client.request("GET", "https://user:password@api.github.com/"), /configured origin/);
+  assert.equal(calls, 0);
+  await client.request("GET", "https://api.github.com/rate_limit");
+  assert.equal(calls, 1);
+});

@@ -23,11 +23,16 @@ Zero runtime dependencies. ETag-cached (`304 Not Modified`). Parallel pagination
 
 ## Installation
 
-### As a `gh` CLI extension
+### As a `gh` CLI extension (source build, POSIX shell)
 ```bash
-gh extension install day7post/gh-radar
+git clone https://github.com/day7post/gh-radar.git
+cd gh-radar
+npm ci && npm run build
+gh extension install .
 gh radar --help
 ```
+
+Keep this local checkout available. On Windows, use the standalone npm-linked command below. Installing a remote source extension alone does not compile its TypeScript.
 
 ### From source / npm
 ```bash
@@ -37,7 +42,7 @@ npm ci && npm run build
 npm link
 ```
 
-Authentication is resolved automatically from `GH_TOKEN` / `GITHUB_TOKEN` or your active `gh auth login` session.
+Authentication is resolved automatically from `GH_TOKEN` / `GITHUB_TOKEN` or your active `gh auth login` session. The disk cache is isolated by credential, but contains API response bodies (including private repository data when permitted). Use `--no-cache` for sensitive sessions and `gh-radar cache --clear` to remove older stored responses. Never share the cache directory.
 
 ---
 

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { redactToken } from "./auth.js";
 import { DiskCache } from "./cache.js";
 import type { RateLimitInfo } from "./types.js";
@@ -64,10 +65,12 @@ export class GitHubClient {
   readonly concurrency: number;
   private readonly token: string | null;
   private readonly fetchImpl: typeof fetch;
+  private readonly cacheScope: string;
   lastRateLimit: RateLimitInfo | null = null;
 
   constructor(options: ClientOptions = {}) {
     this.token = options.token ?? null;
+    this.cacheScope = this.token ? createHash("sha256").update(this.token).digest("hex") : "anonymous";
     this.baseUrl = (options.baseUrl ?? "https://api.github.com").replace(/\/+$/, "");
     this.cache = options.cache ?? new DiskCache();
     this.concurrency = Math.max(1, Math.min(16, options.concurrency ?? 6));
@@ -76,7 +79,11 @@ export class GitHubClient {
 
   private buildUrl(pathOrUrl: string): string {
     if (pathOrUrl.startsWith("http://") || pathOrUrl.startsWith("https://")) {
-      return pathOrUrl;
+      const url = new URL(pathOrUrl);
+      if (url.origin !== new URL(this.baseUrl).origin || url.username || url.password) {
+        throw new Error("GitHub API request must target the configured origin.");
+      }
+      return url.href;
     }
     return `${this.baseUrl}${pathOrUrl.startsWith("/") ? "" : "/"}${pathOrUrl}`;
   }
@@ -102,7 +109,9 @@ export class GitHubClient {
     body?: unknown
   ): Promise<{ status: number; data: T; headers: Headers; link: string | null; fromCache: boolean }> {
     const url = this.buildUrl(pathOrUrl);
-    const cached = method === "GET" ? this.cache.get<T>(url) : null;
+    // An ETag is not an authentication identity; never reuse responses across tokens.
+    const cacheKey = `v2:${this.cacheScope}:${url}`;
+    const cached = method === "GET" ? this.cache.get<T>(cacheKey) : null;
     const reqHeaders = this.headers(cached?.etag);
     if (body !== undefined) {
       reqHeaders["Content-Type"] = "application/json";
@@ -144,7 +153,7 @@ export class GitHubClient {
     const link = res.headers.get("link");
     const data = (await res.json()) as T;
     if (method === "GET") {
-      this.cache.set(url, res.headers.get("etag"), data, link);
+      this.cache.set(cacheKey, res.headers.get("etag"), data, link);
     }
     return { status: res.status, data, headers: res.headers, link, fromCache: false };
   }

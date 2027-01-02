@@ -24,3 +24,7 @@ npm run bench
 ## 开源协议
 
 [MIT](LICENSE)
+
+## Cache and privacy / 缓存与隐私
+
+缓存按凭证隔离，但包含 API 正文，可能包含私有仓库内容。敏感会话使用 `--no-cache`，使用 `gh-radar cache --clear` 清理旧缓存。不要分享缓存目录。

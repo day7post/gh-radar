@@ -42,9 +42,9 @@ export class DiskCache {
   set<T>(key: string, etag: string | null, data: T, link: string | null = null): void {
     if (!this.enabled) return;
     try {
-      mkdirSync(this.dir, { recursive: true });
+      mkdirSync(this.dir, { recursive: true, mode: 0o700 });
       const entry: CacheEntry<T> = { etag, link, storedAt: Date.now(), data };
-      writeFileSync(this.keyPath(key), JSON.stringify(entry), "utf8");
+      writeFileSync(this.keyPath(key), JSON.stringify(entry), { encoding: "utf8", mode: 0o600 });
     } catch {
       // Cache write failure is non-fatal
     }
