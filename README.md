@@ -1,5 +1,7 @@
 # gh-radar
 
+[简体中文](./README.zh-CN.md)
+
 **Fast GitHub notifications triage, cross-repo issue/PR radar, and top-voted workaround miner — in your terminal.**
 
 Zero runtime dependencies. ETag-cached (`304 Not Modified`). Parallel pagination. Works standalone (`gh-radar`) or as a `gh` CLI extension (`gh radar`).
